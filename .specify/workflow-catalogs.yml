@@ -1,0 +1,11 @@
+catalogs:
+- name: default
+  url: https://raw.githubusercontent.com/github/spec-kit/main/workflows/catalog.json
+  priority: 1
+  install_allowed: true
+  description: ''
+- name: sdpilon-toolbox
+  url: https://raw.githubusercontent.com/sdpilon/speckit-toolbox/main/catalogs/workflows.json
+  priority: 2
+  install_allowed: true
+  description: ''

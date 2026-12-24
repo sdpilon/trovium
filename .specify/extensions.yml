@@ -1,4 +1,7 @@
 installed:
+- analysis-review
+- assess
+- bug
 - gates
 - git
 settings:
@@ -174,6 +177,14 @@ hooks:
     priority: 10
     prompt: Commit analysis results?
     description: Auto-commit after analysis
+    condition: null
+  - extension: analysis-review
+    command: speckit.analysis-review.walk
+    enabled: true
+    optional: true
+    priority: 10
+    prompt: Walk through the analysis findings interactively?
+    description: Review each finding one at a time with recommended options
     condition: null
   after_taskstoissues:
   - extension: git

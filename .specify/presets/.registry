@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "opencode-ask-questions": {
+      "version": "2.1.0",
+      "source": {
+        "kind": "catalog",
+        "catalog": "sdpilon-toolbox"
+      },
+      "manifest_hash": "sha256:303731f91efdf10edbbcb4f5bd0860b32f03f9e37a4cc0bc00ba7a728989a23a",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "opencode": [
+          "speckit.clarify",
+          "speckit.checklist"
+        ]
+      },
+      "registered_skills": {},
+      "installed_at": "2026-12-24T18:00:26.364902+00:00"
+    }
+  }
+}

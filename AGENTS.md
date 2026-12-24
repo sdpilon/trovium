@@ -138,6 +138,10 @@ The spec flow is a tool, not a ritual. Match the artifact to the slice:
 - `.specify/extensions/git/git-config.yml` is user configuration, not a
   projection: the git extension reads it directly, and upgrades do not
   overwrite it. Edit it to change auto-commit or branch behavior.
+- The `sdpilon-speckit-toolbox` Spec Kit bundle manages the registered
+  catalogs, installed presets/extensions/workflows, and its bundle record.
+  Update them through `specify bundle update sdpilon-speckit-toolbox` rather
+  than hand-editing the installed components or generated commands.
 - `.opencode/plugins/gates/`, `.opencode/skills/`, and `tools/` are
   hand-written and in scope for linting.
 
