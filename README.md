@@ -317,7 +317,11 @@ uv run pytest
 SpecKit's installed commands, extensions, workflows, and bundle state are local
 and ignored; the repository tracks only the declarative catalog manifests and
 project configuration. After a fresh clone, with the `specify` CLI (>=1.4.8)
-installed, run `scripts/bootstrap-spec-kit.sh` to restore them locally.
+installed, restore them with:
+
+```sh
+scripts/bootstrap-spec-kit.sh
+```
 
 ### Live client testing
 
