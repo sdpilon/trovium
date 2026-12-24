@@ -5,10 +5,19 @@
 # switch features, so it is per-checkout state rather than something to share.
 feature.json
 
+# Installed Spec Kit primitives and state: restored locally by
+# scripts/bootstrap-spec-kit.sh; only declarative project files are tracked.
+bundle-records.json
+extensions.yml
+extensions/*
+!extensions/git/
+extensions/git/*
+!extensions/git/git-config.yml
+integrations/
+presets/
+scripts/
+templates/
+workflows/
+
 # Per-machine extension config overrides.
 extensions/*/local-config.yml
-
-# Executable adapter packages and their per-checkout provenance registry.
-# Execution consent is stored separately in the user's local trust registry.
-integrations/packages/
-integrations/packages.json

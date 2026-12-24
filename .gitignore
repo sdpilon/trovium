@@ -1,6 +1,9 @@
 # spec-gates OpenCode adapter runtime log (regenerated on load)
 .specify/gates/opencode-adapter.log
 
+# Installed Spec Kit commands (restored by scripts/bootstrap-spec-kit.sh)
+.opencode/commands/
+
 # Python
 __pycache__/
 *.py[cod]
