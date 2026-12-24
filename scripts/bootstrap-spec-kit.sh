@@ -11,13 +11,24 @@ fi
 
 cd "$(dirname "$0")/.." || exit 1
 
-# Restore core integration files only when they are missing, so a rerun does
-# not overwrite preset command overrides that were installed later.
+# Restore core integration files only when they are missing. Integration
+# install is a no-op while integration.json records opencode as installed, so
+# temporarily move that tracked record aside and restore it if anything fails.
 if [ ! -f .opencode/commands/speckit.specify.md ] \
     || [ ! -f .specify/scripts/bash/common.sh ] \
     || [ ! -f .specify/templates/spec-template.md ] \
     || [ ! -f .specify/integrations/opencode.manifest.json ]; then
-    specify integration upgrade opencode --script sh --force
+    integration_json=.specify/integration.json
+    backup="$(mktemp)"
+    cp "$integration_json" "$backup"
+    trap 'mv -f "$backup" "$integration_json" 2>/dev/null || true' EXIT
+    rm -f "$integration_json"
+    specify integration install opencode --script sh
+    if ! cmp -s "$backup" "$integration_json"; then
+        cp "$backup" "$integration_json"
+    fi
+    rm -f "$backup"
+    trap - EXIT
 fi
 
 if [ ! -f .specify/extensions/git/extension.yml ]; then

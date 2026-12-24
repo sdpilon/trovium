@@ -7,6 +7,7 @@ feature.json
 
 # Installed Spec Kit primitives and state: restored locally by
 # scripts/bootstrap-spec-kit.sh; only declarative project files are tracked.
+.workflow-install.lock
 bundle-records.json
 extensions.yml
 extensions/*
