@@ -14,6 +14,7 @@ from trovium.placement import (
     apply_placement,
     effective_mode,
     plan_placement,
+    same_filesystem,
 )
 from trovium.record import ActionKind, Disposition, Mode
 
@@ -65,6 +66,16 @@ def test_hardlink_shares_storage_when_same_filesystem(tmp_path: Path) -> None:
     assert placed.exists()
     assert source.exists()
     assert placed.stat().st_ino == source.stat().st_ino
+
+
+def test_same_filesystem_skips_unstatable_destination_components(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "movie.mkv"
+    source.write_bytes(b"payload")
+    destination = tmp_path / ("x" * 300) / "Movie"
+
+    assert same_filesystem(source, destination) is True
 
 
 def test_cross_filesystem_hardlink_behaves_as_copy(

@@ -9,8 +9,17 @@ import pytest
 
 from tests.books_support import make_epub, make_opf
 from trovium.profiles import books as books_module
-from trovium.profiles.base import CandidateGroup, Classification, Unresolved
-from trovium.profiles.books import BooksProfile, parse_book_name
+from trovium.profiles.base import (
+    MAX_COMPONENT_BYTES,
+    CandidateGroup,
+    Classification,
+    Unresolved,
+)
+from trovium.profiles.books import (
+    BooksProfile,
+    format_author_label,
+    parse_book_name,
+)
 from trovium.profiles.epub import read_epub_metadata, read_opf_file
 
 
@@ -137,6 +146,128 @@ def test_filename_year_only_leaves_author_unknown() -> None:
 
 def test_filename_without_a_title_is_unresolvable() -> None:
     assert parse_book_name("untitled") is None
+
+
+def test_author_label_uses_metadata_order_and_comma_rules() -> None:
+    assert format_author_label(["Jane Doe"]) == "Jane Doe"
+    assert format_author_label(["Ray Bradbury", "Amelia Reynolds Long"]) == (
+        "Bradbury, Long"
+    )
+    assert (
+        format_author_label(
+            ["Ray Bradbury", "Amelia Reynolds Long", "Anthony Melville Rud"]
+        )
+        == "Bradbury, Long, Rud"
+    )
+    assert (
+        format_author_label(
+            [
+                "Ray Bradbury",
+                "Amelia Reynolds Long",
+                "Anthony Melville Rud",
+                "Arthur Train",
+                "Clark Ashton Smith",
+                "David H. Keller",
+            ]
+        )
+        == "Bradbury, Long, Rud, Train, Smith, et al."
+    )
+    assert format_author_label([]) is None
+
+
+def test_author_label_deduplicates_exact_creators_before_counting() -> None:
+    assert (
+        format_author_label(["Ray Bradbury", " ray   bradbury ", "Isaac Asimov"])
+        == "Bradbury, Asimov"
+    )
+
+
+def test_author_label_extracts_surnames_best_effort() -> None:
+    assert format_author_label(["Bradbury, Ray", "Ursula K. Le Guin"]) == (
+        "Bradbury, Le Guin"
+    )
+    assert format_author_label(["Martin Luther King Jr.", "Ludwig van Beethoven"]) == (
+        "King, van Beethoven"
+    )
+    assert format_author_label(["Plato", "H.G. Wells"]) == "Plato, Wells"
+
+
+def test_epub_multi_author_details_and_destination(tmp_path: Path) -> None:
+    book = make_epub(
+        tmp_path / "old.epub",
+        title="The Book",
+        authors=("Ray Bradbury", "Amelia Reynolds Long"),
+        year=2020,
+    )
+    profile = BooksProfile()
+    classification = profile.classify(
+        CandidateGroup(name=book.stem, files=(book,), root=book)
+    )
+    assert isinstance(classification, Classification)
+    assert classification.details["author"] == "Ray Bradbury & Amelia Reynolds Long"
+    assert classification.details["authors"] == ["Ray Bradbury", "Amelia Reynolds Long"]
+    assert profile.destination(classification, tmp_path) == (
+        tmp_path / "Books" / "Bradbury, Long" / "The Book (2020)"
+    )
+    plans = profile.plan_names(classification, (book,))
+    assert plans[0].name == "Bradbury, Long - The Book (2020).epub"
+
+
+def test_long_multibyte_author_and_title_stay_within_component_limit(
+    tmp_path: Path,
+) -> None:
+    profile = BooksProfile()
+    authors = [
+        f"First LongSurname{'é' * 30}",
+        f"Second OtherSurname{'é' * 30}",
+        "Third Author",
+        "Fourth Author",
+        "Fifth Author",
+        "Sixth Author",
+    ]
+    long_author = Classification(
+        profile="books",
+        kind="book",
+        title="The Book",
+        details={"author": None, "authors": authors, "year": 2020},
+    )
+    destination = profile.destination(long_author, tmp_path)
+    author_component = destination.parent.name
+    assert len(author_component.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    assert author_component.endswith(", et al.")
+    assert len(destination.name.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    name = profile.plan_names(long_author, (tmp_path / "old.epub",))[0].name
+    assert name is not None
+    assert len(name.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    assert name.endswith(", et al. - The Book (2020).epub")
+
+    long_title = Classification(
+        profile="books",
+        kind="book",
+        title="é" * 180,
+        details={"author": None, "authors": ["Jane Doe"], "year": 2020},
+    )
+    title_destination = profile.destination(long_title, tmp_path)
+    assert len(title_destination.name.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    title_name = profile.plan_names(long_title, (tmp_path / "old.epub",))[0].name
+    assert title_name is not None
+    assert len(title_name.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    assert title_name.endswith(".epub")
+
+
+def test_filename_truncates_author_before_title(tmp_path: Path) -> None:
+    profile = BooksProfile()
+    authors = ["A" * 120, "B" * 120, "C" * 120, "D" * 120, "E" * 120, "F" * 120]
+    classification = Classification(
+        profile="books",
+        kind="book",
+        title="A Book",
+        details={"author": None, "authors": authors, "year": 2020},
+    )
+    name = profile.plan_names(classification, (tmp_path / "old.epub",))[0].name
+    assert name is not None
+    assert len(name.encode("utf-8")) <= MAX_COMPONENT_BYTES
+    assert name.endswith(", et al. - A Book (2020).epub")
 
 
 def test_epub_metadata_wins_over_filename(tmp_path: Path) -> None:

@@ -260,7 +260,14 @@ def _plan_item(
         )
 
     directory = Path(destination)
-    if not directory.is_dir():
+    try:
+        is_directory = directory.is_dir()
+    except OSError as error:
+        return result(
+            RenameDisposition.ERROR,
+            f"cannot inspect destination {directory}: {error.strerror or error}",
+        )
+    if not is_directory:
         return result(
             RenameDisposition.ERROR, f"destination is not a directory: {directory}"
         )
@@ -397,7 +404,11 @@ def rename_items(
             destination = raw.get("destination")
             if isinstance(destination, str) and destination:
                 directory = Path(destination)
-                if directory.is_dir():
+                try:
+                    is_directory = directory.is_dir()
+                except OSError:
+                    is_directory = False
+                if is_directory:
                     state = states.get(directory)
                     if state is None:
                         state = _directory_state(directory)

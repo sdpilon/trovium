@@ -10,6 +10,8 @@ import pytest
 
 from tests.books_support import make_epub, make_opf
 from trovium import cli
+from trovium.profiles.base import Classification
+from trovium.profiles.books import BooksProfile
 
 
 @pytest.fixture(autouse=True)
@@ -209,3 +211,72 @@ def test_ambiguous_sibling_pairing_is_unresolvable(tmp_path: Path) -> None:
         for item in record["items"]
     )
     assert not (library / "Books" / "Author" / "Book (2020)" / "Book.azw3").exists()
+
+
+def test_multi_author_anthology_dry_run_and_ingest_stay_bounded(
+    tmp_path: Path,
+) -> None:
+    source, library = tmp_path / "source", tmp_path / "library"
+    source.mkdir()
+    library.mkdir()
+    authors = [
+        "Ray Bradbury",
+        "Amelia Reynolds Long",
+        "Anthony Melville Rud",
+        "Arthur Train",
+        "Clark Ashton Smith",
+        *[f"Extra Author {index}" for index in range(35)],
+    ]
+    make_epub(
+        source / "99 Classic Science-Fiction Short Stories.epub",
+        title="99 Classic Science-Fiction Short Stories",
+        authors=authors,
+    )
+    expected = (
+        library
+        / "Books"
+        / "Bradbury, Long, Rud, Train, Smith, et al."
+        / "99 Classic Science-Fiction Short Stories"
+    )
+
+    code, dry_record = _run(source, library, "--mode", "hardlink", "--dry-run")
+
+    assert code == 0
+    dry_item = dry_record["items"][0]
+    assert dry_item["disposition"] == "ingested"
+    assert dry_item["destination"] == str(expected)
+    assert dry_item["details"]["authors"] == authors
+    assert not expected.exists()
+
+    code, record = _run(source, library, "--mode", "copy")
+
+    assert code == 0
+    item = record["items"][0]
+    assert item["disposition"] == "ingested"
+    assert (expected / "99 Classic Science-Fiction Short Stories.epub").exists()
+
+
+def test_unstatable_destination_is_a_per_item_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, library = tmp_path / "source", tmp_path / "library"
+    source.mkdir()
+    library.mkdir()
+    (library / "Books").mkdir()
+    make_epub(source / "Book.epub", title="Book", author="Author", year=2020)
+
+    def long_destination(
+        self: BooksProfile,
+        _classification: Classification,
+        library_root: Path,
+    ) -> Path:
+        return library_root / "Books" / ("x" * 300)
+
+    monkeypatch.setattr(BooksProfile, "destination", long_destination)
+
+    code, record = _run(source, library, "--dry-run")
+
+    assert code == 0
+    item = record["items"][0]
+    assert item["disposition"] == "error"
+    assert "cannot compare with" in item["reason"]

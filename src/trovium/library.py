@@ -95,7 +95,14 @@ def compare_existing(
     for source in files:
         target = destination / source.name
         planned_source = None if planned is None else planned.get(target)
-        if not target.exists() and planned_source is None:
+        try:
+            target_exists = target.exists()
+        except OSError as error:
+            return ExistingItem(
+                sameness=Sameness.COLLISION,
+                detail=f"cannot compare with {target}: {error.strerror or error}",
+            )
+        if not target_exists and planned_source is None:
             if present is None:
                 try:
                     present = sorted(
@@ -106,7 +113,7 @@ def compare_existing(
             if _content_match(source, present, consumed) is None:
                 any_missing = True
             continue
-        existing = target if target.exists() else planned_source
+        existing = target if target_exists else planned_source
         assert existing is not None
         try:
             if existing.stat().st_size != source.stat().st_size:

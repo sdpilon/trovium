@@ -27,6 +27,7 @@ class EpubMetadata:
 
     title: str | None = None
     author: str | None = None
+    authors: tuple[str, ...] = ()
     year: int | None = None
     series: str | None = None
     series_index: int | float | None = None
@@ -38,6 +39,7 @@ class EpubMetadata:
             for value in (
                 self.title,
                 self.author,
+                self.authors or None,
                 self.year,
                 self.series,
                 self.series_index,
@@ -114,6 +116,7 @@ def _parse_opf(data: bytes) -> EpubMetadata | None:
     parsed = EpubMetadata(
         title=title,
         author=" & ".join(creators) if creators else None,
+        authors=tuple(creators),
         year=_parse_int(date),
         series=series,
         series_index=series_index,

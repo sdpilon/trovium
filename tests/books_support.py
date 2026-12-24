@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
 
 _CONTAINER = """<?xml version="1.0"?>
@@ -20,6 +21,7 @@ def _metadata_xml(
     *,
     title: str | None,
     author: str | None,
+    authors: Sequence[str] | None,
     year: int | None,
     series: str | None,
     series_index: int | float | None,
@@ -27,8 +29,13 @@ def _metadata_xml(
     metadata: list[str] = []
     if title is not None:
         metadata.append(f"<dc:title>{title}</dc:title>")
-    if author is not None:
-        metadata.append(f"<dc:creator>{author}</dc:creator>")
+    creators: list[str] = []
+    if authors is not None:
+        creators.extend(authors)
+    elif author is not None:
+        creators.append(author)
+    for creator in creators:
+        metadata.append(f"<dc:creator>{creator}</dc:creator>")
     if year is not None:
         metadata.append(f"<dc:date>{year}-01-01</dc:date>")
     if series is not None:
@@ -42,6 +49,7 @@ def _opf(
     *,
     title: str | None,
     author: str | None,
+    authors: Sequence[str] | None,
     year: int | None,
     series: str | None,
     series_index: int | float | None,
@@ -53,6 +61,7 @@ def _opf(
         + _metadata_xml(
             title=title,
             author=author,
+            authors=authors,
             year=year,
             series=series,
             series_index=series_index,
@@ -66,6 +75,7 @@ def make_epub(
     *,
     title: str | None = None,
     author: str | None = None,
+    authors: Sequence[str] | None = None,
     year: int | None = None,
     series: str | None = None,
     series_index: int | float | None = None,
@@ -79,6 +89,7 @@ def make_epub(
             _opf(
                 title=title,
                 author=author,
+                authors=authors,
                 year=year,
                 series=series,
                 series_index=series_index,
@@ -92,6 +103,7 @@ def make_opf(
     *,
     title: str | None = None,
     author: str | None = None,
+    authors: Sequence[str] | None = None,
     year: int | None = None,
     series: str | None = None,
     series_index: int | float | None = None,
@@ -102,6 +114,7 @@ def make_opf(
         _opf(
             title=title,
             author=author,
+            authors=authors,
             year=year,
             series=series,
             series_index=series_index,
