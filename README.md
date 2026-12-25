@@ -5,10 +5,11 @@ Each pipeline step is an independent, single-purpose command-line tool that
 composes with the others over explicit streams — no all-in-one monolith, no
 shared database, no hidden state between steps.
 
-> **Status: pre-alpha (`v0.2.0`).** Four commands ship today: the
-> **import/ingest** step (`trovium-ingest`), **renaming**
-> (`trovium-rename`), the **pipeline runner** (`trovium-run`), and
-> **server deployment** (`trovium-deploy`), with qBittorrent as the first
+> **Status: pre-alpha (`v0.2.0`).** Six commands ship today: the
+> **metadata-blind placement** step (`trovium-place`), **configured category
+> linking** (`trovium-link`), the **import/ingest** step (`trovium-ingest`),
+> **renaming** (`trovium-rename`), the **pipeline runner** (`trovium-run`),
+> and **server deployment** (`trovium-deploy`), with qBittorrent as the first
 > download client.
 
 ## Install
@@ -22,9 +23,10 @@ track the current `main`, install it as a user-scoped tool with
 uv tool install --from git+https://github.com/sdpilon/trovium trovium
 ```
 
-That puts `trovium-ingest`, `trovium-rename`, `trovium-run`, and
-`trovium-deploy` in `~/.local/bin`. Make sure that directory is on your
-`PATH` (`uv tool update-shell` can add it), then verify the install:
+That puts `trovium-place`, `trovium-link`, `trovium-ingest`,
+`trovium-rename`, `trovium-run`, and `trovium-deploy` in `~/.local/bin`. Make
+sure that directory is on your `PATH` (`uv tool update-shell` can add it),
+then verify the install:
 
 ```sh
 trovium-run --help
@@ -84,6 +86,66 @@ The full set of project principles lives in the
 
 The examples assume the commands are installed. From a checkout, prefix each
 one with `uv run`.
+
+### `trovium-place`
+
+Strict metadata-blind placement for one source tree. It mirrors every regular
+file under `--source` into `--destination` with the same relative path and
+filename. It reads no metadata, filters no extensions, derives no folders,
+and never renames. Placement is additive and idempotent: matching existing
+files are skipped, conflicting files are per-item `error`s with no overwrite,
+and destination-only files are left alone. `--mode` is explicit — `hardlink`
+(the default), `copy`, or `move`; a hardlink failure is reported as an error,
+never silently downgraded to a copy.
+
+```sh
+# link a category tree into the library, preserving all names and structure
+trovium-place \
+    --source /data/torrents/books \
+    --destination /data/media/books
+
+# inspect the plan without writing
+trovium-place \
+    --source /data/torrents/books \
+    --destination /data/media/books --dry-run
+```
+
+`--source` and `--destination` must both be existing directories and must not
+overlap. Regular files include sidecars, hidden files, and unusual extensions;
+symlinks and special files are item errors. Empty directories are reported as
+`rejected_out_of_scope`. Backed by
+[`specs/010-file-placement/spec.md`](specs/010-file-placement/spec.md).
+
+### `trovium-link`
+
+The configured category mirror. It reads the source root and library root
+from flags, environment, or config, maps every configured `[place] routes`
+entry (or `--route SOURCE=DEST` flag, which replaces configured routes), and
+runs `trovium-place` for each route. All routes are validated before anything
+is written, and one combined JSON record reports every route and the aggregate
+counts.
+
+```ini
+[place]
+mode = hardlink
+routes = audiobooks=audiobooks, books=books, movies=movies, music=music, tv=tv
+```
+
+```sh
+# link every configured category into the matching library category
+trovium-link --config ~/.config/trovium/config.ini
+
+# inspect first; nothing is written
+trovium-link --config ~/.config/trovium/config.ini --dry-run
+
+# explicit roots and routes without a config file
+trovium-link --source /data/torrents --library-root /data/media \
+    --route movies=movies --route tv=tv
+```
+
+No profiles, metadata parsing, extension filtering, folder normalization, or
+renaming happen in this path. Single-file source entries remain files at the
+category root; destination-only files are never deleted.
 
 ### `trovium-ingest`
 
