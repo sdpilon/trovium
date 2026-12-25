@@ -148,7 +148,7 @@ The `books` profile reads EPUB metadata first, falls back to a Calibre
 (`Author - Title (Year)` and a few close variants, plus a leading
 `N - Title` series index). A non-EPUB file without its own metadata reuses a
 same-stem sibling EPUB's metadata when exactly one exists. Ebooks land under
-`Books/<Author>/<Title> (Year)/`; ambiguous names are reported as
+`books/<Author>/<Title> (Year)/`; ambiguous names are reported as
 `unresolvable` rather than guessed. A client folder torrent holding one book
 plus its sidecars is placed as one item and the sidecars travel with it; a
 torrent holding several distinct books is `unresolvable` with the files named.

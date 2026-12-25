@@ -54,20 +54,20 @@ def test_books_ingest_then_rename(tmp_path: Path) -> None:
     assert renamed["counts"]["error"] == 0
     assert (
         library
-        / "Books"
+        / "books"
         / "Jane Doe"
         / "Embedded Title (2020)"
         / "Jane Doe - Embedded Title (2020).epub"
     ).exists()
     assert (
         library
-        / "Books"
+        / "books"
         / "Folder Author"
         / "Solo Book (2018)"
         / "Folder Author - Solo Book (2018).epub"
     ).exists()
     assert (
-        library / "Books" / "Folder Author" / "Solo Book (2018)" / "cover.jpg"
+        library / "books" / "Folder Author" / "Solo Book (2018)" / "cover.jpg"
     ).exists()
 
     code, second, _ = _run(
@@ -96,13 +96,13 @@ def test_video_ingest_then_rename(tmp_path: Path) -> None:
     assert code == 0
     assert renamed["counts"]["error"] == 0
     assert (
-        library / "Movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
+        library / "movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
     ).exists()
     assert (
-        library / "TV" / "Show Name" / "Season 01" / "Show Name - S01E01.mkv"
+        library / "tv" / "Show Name" / "Season 01" / "Show Name - S01E01.mkv"
     ).exists()
     assert (
-        library / "TV" / "Show Name" / "Season 01" / "Show Name - S01E02.mkv"
+        library / "tv" / "Show Name" / "Season 01" / "Show Name - S01E02.mkv"
     ).exists()
 
 
@@ -124,7 +124,7 @@ def test_rename_dry_run_matches_the_real_run(tmp_path: Path) -> None:
     assert plan["dry_run"] is True
     assert (
         library
-        / "Movies"
+        / "movies"
         / "Movie Production (2024)"
         / "Movie.Production.2024.1080p.mkv"
     ).exists()
@@ -150,7 +150,7 @@ def test_copy_mode_record_is_renamed(tmp_path: Path) -> None:
     assert payload["counts"]["renamed"] == 1
     assert err == ""
     assert (
-        library / "Movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
+        library / "movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
     ).exists()
 
 
@@ -169,5 +169,5 @@ def test_numbered_book_ingest_then_rename(tmp_path: Path) -> None:
 
     assert code == 0
     assert renamed["counts"]["error"] == 0
-    placed = library / "Books" / "Unknown" / "Sample Title"
+    placed = library / "books" / "Unknown" / "Sample Title"
     assert (placed / "1 - Sample Title.azw3").exists()

@@ -28,7 +28,7 @@ def test_move_places_and_removes_source(tmp_path: Path) -> None:
     source_dir.mkdir()
     source = source_dir / "movie.mkv"
     source.write_bytes(b"payload")
-    destination = tmp_path / "Movies" / "Movie"
+    destination = tmp_path / "movies" / "Movie"
 
     plan = plan_placement(Mode.MOVE, (source,), destination, _no_conflict())
     assert plan.disposition is Disposition.INGESTED

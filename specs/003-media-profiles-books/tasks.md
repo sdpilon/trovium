@@ -59,7 +59,7 @@ printf x > "$tmp/source/Movie.Production.2024.1080p/Movie.Production.2024.1080p.
 out=$(uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/library" --json compact)
 printf '%s' "$out" | jq -e '.declared.profile == "video"' >/dev/null
 printf '%s' "$out" | jq -e '.items[0].kind == "movie" and .items[0].disposition == "ingested"' >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie.Production.2024.1080p.mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie.Production.2024.1080p.mkv"
 ```
 
 ```accept
@@ -70,8 +70,8 @@ uv run --quiet python tests/fixtures/books/make_source.py "$tmp"
 mkdir -p "$tmp/library"
 out=$(uv run --quiet trovium-ingest --profile books --source "$tmp/source" --library-root "$tmp/library" --mode copy --json compact)
 printf '%s' "$out" | jq -e '.declared.profile == "books" and .counts.ingested == 4' >/dev/null
-test -f "$tmp/library/Books/Alice Author/The PDF Book (2021)/Alice Author - The PDF Book (2021).pdf"
-test -f "$tmp/library/Books/Jane Doe/Embedded Title (2020)/Jane Doe - The Great Book (2020).epub"
+test -f "$tmp/library/books/Alice Author/The PDF Book (2021)/Alice Author - The PDF Book (2021).pdf"
+test -f "$tmp/library/books/Jane Doe/Embedded Title (2020)/Jane Doe - The Great Book (2020).epub"
 ```
 
 ```accept
@@ -83,7 +83,7 @@ mkdir -p "$tmp/library"
 out=$(uv run --quiet trovium-ingest --profile books --source "$tmp/source" --library-root "$tmp/library" --mode copy --json compact)
 item=$(printf '%s' "$out" | jq -c '.items[] | select(.name == "Jane Doe - The Great Book (2020)")')
 printf '%s' "$item" | jq -e '.title == "Embedded Title" and .details.metadata_source == "epub"' >/dev/null
-test -d "$tmp/library/Books/Jane Doe/Embedded Title (2020)"
+test -d "$tmp/library/books/Jane Doe/Embedded Title (2020)"
 ```
 
 ```accept
@@ -115,7 +115,7 @@ mkdir -p "$tmp/library"
 out=$(uv run --quiet trovium-ingest --profile books --source "$tmp/source" --library-root "$tmp/library" --mode copy --json compact)
 item=$(printf '%s' "$out" | jq -c '.items[] | select(.name == "Jane Doe - Broken Book (2019)")')
 printf '%s' "$item" | jq -e '.disposition == "ingested" and .title == "Broken Book" and .details.metadata_source == "filename"' >/dev/null
-test -f "$tmp/library/Books/Jane Doe/Broken Book (2019)/Jane Doe - Broken Book (2019).epub"
+test -f "$tmp/library/books/Jane Doe/Broken Book (2019)/Jane Doe - Broken Book (2019).epub"
 ```
 
 ## Dependencies and order

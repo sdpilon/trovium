@@ -12,14 +12,14 @@ def test_movie_destination_uses_movies_root_and_year(tmp_path: Path) -> None:
     classification = classify("Movie.Production.2024.1080p-iGor")
     assert classification is not None
     destination = VideoProfile().destination(classification, tmp_path)
-    assert destination == tmp_path / "Movies" / "Movie Production (2024)"
+    assert destination == tmp_path / "movies" / "Movie Production (2024)"
 
 
 def test_tv_destination_uses_tv_root_show_and_season(tmp_path: Path) -> None:
     classification = classify("Shameless.US.S05E10.720p-HDTV", ("a.mkv",))
     assert classification is not None
     destination = VideoProfile().destination(classification, tmp_path)
-    assert destination == tmp_path / "TV" / "Shameless US" / "Season 05"
+    assert destination == tmp_path / "tv" / "Shameless US" / "Season 05"
 
 
 def test_collect_files_skips_samples_and_non_media(tmp_path: Path) -> None:

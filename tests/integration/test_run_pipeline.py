@@ -45,10 +45,10 @@ def test_video_pipeline_ingests_and_renames(tmp_path: Path) -> None:
     assert payload["ingest"]["counts"]["ingested"] == 2
     assert payload["rename"]["counts"]["error"] == 0
     assert (
-        library / "Movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
+        library / "movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
     ).exists()
     assert (
-        library / "TV" / "Show Name" / "Season 01" / "Show Name - S01E01.mkv"
+        library / "tv" / "Show Name" / "Season 01" / "Show Name - S01E01.mkv"
     ).exists()
 
 
@@ -73,7 +73,7 @@ def test_books_pipeline_from_a_config_file(tmp_path: Path) -> None:
     assert payload["rename"]["counts"]["error"] == 0
     assert (
         library
-        / "Books"
+        / "books"
         / "Jane Doe"
         / "Embedded Title (2020)"
         / "Jane Doe - Embedded Title (2020).epub"
@@ -111,7 +111,7 @@ def test_auto_mode_moves_and_renames_a_disk_book(tmp_path: Path) -> None:
     assert payload["rename"]["counts"]["renamed"] == 1
     assert (
         library
-        / "Books"
+        / "books"
         / "Jane Doe"
         / "Some Book (2020)"
         / "Jane Doe - Some Book (2020).epub"

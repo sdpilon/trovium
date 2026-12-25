@@ -289,9 +289,9 @@ TROVIUM_CLIENT_USERNAME=admin TROVIUM_CLIENT_PASSWORD=secret \
   --library-root "$tmp/library" --profile books --json compact > "$tmp/run.json"
 jq -e '[.ingest.items[0].actions[].op] | all(. == "hardlink")' "$tmp/run.json" >/dev/null
 jq -e '.rename.counts.renamed == 1' "$tmp/run.json" >/dev/null
-test -f "$tmp/library/Books/Jane Doe/Some Book (2020)/Jane Doe - Some Book (2020).epub"
-test -f "$tmp/library/Books/Jane Doe/Some Book (2020)/metadata.opf"
-test -f "$tmp/library/Books/Jane Doe/Some Book (2020)/cover.jpg"
+test -f "$tmp/library/books/Jane Doe/Some Book (2020)/Jane Doe - Some Book (2020).epub"
+test -f "$tmp/library/books/Jane Doe/Some Book (2020)/metadata.opf"
+test -f "$tmp/library/books/Jane Doe/Some Book (2020)/cover.jpg"
 ! grep -Eq '/setLocation|/delete|/stop|/pause' "$tmp/downloads/calls.log"
 ```
 

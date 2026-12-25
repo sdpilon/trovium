@@ -305,7 +305,7 @@ out=$(uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/
 printf '%s' "$out" | jq -e '.source == "disk" and .dry_run == false' >/dev/null
 printf '%s' "$out" | jq -e '[.items[] | select(.disposition == "ingested")] | length == 1' >/dev/null
 dest=$(printf '%s' "$out" | jq -r '.items[0].destination')
-test "$dest" = "$tmp/library/Movies/Movie Production (2024)"
+test "$dest" = "$tmp/library/movies/Movie Production (2024)"
 test -f "$dest/Movie.Production.2024.1080p-iGor.mkv"
 test ! -e "$tmp/source/Movie.Production.2024.1080p-iGor/Movie.Production.2024.1080p-iGor.mkv"
 ```
@@ -325,8 +325,8 @@ first=$(uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tm
 printf '%s' "$first" | jq -e '.items[0].disposition == "ingested" and .counts.ingested == 1' >/dev/null
 second=$(uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/library" --mode copy --json compact)
 printf '%s' "$second" | jq -e '.items[0].disposition == "already_handled" and .counts.ingested == 0' >/dev/null
-test -f "$tmp/library/TV/Show Name/Season 01/Show.Name.S01E01.mkv"
-test -f "$tmp/library/TV/Show Name/Season 01/Show.Name.S01E02.mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show.Name.S01E01.mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show.Name.S01E02.mkv"
 test "$(find "$tmp/library" -type f | wc -l | tr -d ' ')" = "2"
 test -f "$tmp/source/Show.Name.S01/Show.Name.S01E01.mkv"
 test -f "$tmp/source/Show.Name.S01/Show.Name.S01E02.mkv"
@@ -349,7 +349,7 @@ printf '%s' "$out" | jq -e '.counts.total == (.items | length) and .counts.inges
 printf '%s' "$out" | jq -e '(.counts.ingested + .counts.already_handled + .counts.not_yet_complete + .counts.unresolvable + .counts.rejected_out_of_scope + .counts.error) == .counts.total' >/dev/null
 printf '%s' "$out" | jq -e '[.items[] | select((.disposition == "unresolvable" or .disposition == "rejected_out_of_scope" or .disposition == "error") and ((.reason // "") | length == 0))] | length == 0' >/dev/null
 printf '%s' "$out" | jq -e '[.items[] | select((.name // "") | length == 0)] | length == 0' >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie.Production.2024.1080p-iGor.mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie.Production.2024.1080p-iGor.mkv"
 test -f "$tmp/source/notes.txt"
 test -f "$tmp/source/No.Media.Here/data.bin"
 ```

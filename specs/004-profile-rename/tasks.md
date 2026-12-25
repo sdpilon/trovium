@@ -44,10 +44,10 @@ uv run --quiet trovium-ingest --profile books --source "$tmp/source" \
   --library-root "$tmp/library" --json compact > "$tmp/ingest.json"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --json compact > "$tmp/rename.json"
 jq -e '.counts.renamed > 0 and .counts.error == 0' "$tmp/rename.json" >/dev/null
-test -f "$tmp/library/Books/Jane Doe/Embedded Title (2020)/Jane Doe - Embedded Title (2020).epub"
-test -f "$tmp/library/Books/Alice Author/The PDF Book (2021)/Alice Author - The PDF Book (2021).pdf"
-test -f "$tmp/library/Books/Folder Author/Solo Book (2018)/Folder Author - Solo Book (2018).epub"
-test -f "$tmp/library/Books/Folder Author/Solo Book (2018)/cover.jpg"
+test -f "$tmp/library/books/Jane Doe/Embedded Title (2020)/Jane Doe - Embedded Title (2020).epub"
+test -f "$tmp/library/books/Alice Author/The PDF Book (2021)/Alice Author - The PDF Book (2021).pdf"
+test -f "$tmp/library/books/Folder Author/Solo Book (2018)/Folder Author - Solo Book (2018).epub"
+test -f "$tmp/library/books/Folder Author/Solo Book (2018)/cover.jpg"
 ```
 
 ```accept
@@ -62,9 +62,9 @@ uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/librar
   --json compact > "$tmp/ingest.json"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --json compact > "$tmp/rename.json"
 jq -e '.counts.error == 0' "$tmp/rename.json" >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie Production (2024).mkv"
-test -f "$tmp/library/TV/Show Name/Season 01/Show Name - S01E01.mkv"
-test -f "$tmp/library/TV/Show Name/Season 01/Show Name - S01E02.mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie Production (2024).mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show Name - S01E01.mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show Name - S01E02.mkv"
 ```
 
 ```accept
@@ -76,7 +76,7 @@ printf x > "$tmp/source/Movie.Production.2024.1080p/Movie.Production.2024.1080p.
 uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/library" \
   --json compact > "$tmp/ingest.json"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --dry-run --json compact > "$tmp/plan.json"
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie.Production.2024.1080p.mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie.Production.2024.1080p.mkv"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --json compact > "$tmp/real.json"
 jq -e --slurpfile real "$tmp/real.json" '.items[0].actions == $real[0].items[0].actions' "$tmp/plan.json" >/dev/null
 ```
@@ -107,24 +107,24 @@ uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/librar
   --mode copy --json compact > "$tmp/ingest.json"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --json compact > "$tmp/out.json"
 jq -e '.counts.renamed == 1 and .counts.error == 0' "$tmp/out.json" >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie Production (2024).mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie Production (2024).mkv"
 ```
 
 ```accept
 # verifies: SC-006 — a target collision leaves the item untouched
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/source/Show.Name.S01" "$tmp/library/TV/Show Name/Season 01"
+mkdir -p "$tmp/source/Show.Name.S01" "$tmp/library/tv/Show Name/Season 01"
 printf x > "$tmp/source/Show.Name.S01/Show.Name.S01E01.mkv"
 printf z > "$tmp/source/Show.Name.S01/Show.Name.S01E02.mkv"
-printf y > "$tmp/library/TV/Show Name/Season 01/Show Name - S01E01.mkv"
+printf y > "$tmp/library/tv/Show Name/Season 01/Show Name - S01E01.mkv"
 uv run --quiet trovium-ingest --source "$tmp/source" --library-root "$tmp/library" \
   --mode copy --json compact > "$tmp/ingest.json"
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --allow-unsafe --json compact > "$tmp/rename.json"
 jq -e '.counts.error == 1 and .counts.renamed == 0' "$tmp/rename.json" >/dev/null
-test -f "$tmp/library/TV/Show Name/Season 01/Show.Name.S01E01.mkv"
-test -f "$tmp/library/TV/Show Name/Season 01/Show.Name.S01E02.mkv"
-test "$(cat "$tmp/library/TV/Show Name/Season 01/Show Name - S01E01.mkv")" = "y"
+test -f "$tmp/library/tv/Show Name/Season 01/Show.Name.S01E01.mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show.Name.S01E02.mkv"
+test "$(cat "$tmp/library/tv/Show Name/Season 01/Show Name - S01E01.mkv")" = "y"
 ```
 
 ## Dependencies and order

@@ -62,7 +62,7 @@ def test_books_pipeline_runs_both_steps(tmp_path: Path) -> None:
     assert payload["rename"]["counts"]["error"] == 0
     assert (
         library
-        / "Books"
+        / "books"
         / "Jane Doe"
         / "Embedded Title (2020)"
         / "Jane Doe - Embedded Title (2020).epub"
@@ -117,7 +117,7 @@ def test_copy_mode_renames_by_default(tmp_path: Path) -> None:
     assert payload["rename"] is not None
     assert payload["rename"]["counts"]["renamed"] == 1
     assert (
-        library / "Movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
+        library / "movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
     ).exists()
 
 
@@ -143,7 +143,7 @@ def test_allow_unsafe_permits_rename_in_copy_mode(tmp_path: Path) -> None:
     assert payload["rename"] is not None
     assert payload["rename"]["counts"]["renamed"] == 1
     assert (
-        library / "Movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
+        library / "movies" / "Movie Production (2024)" / "Movie Production (2024).mkv"
     ).exists()
 
 
@@ -168,7 +168,7 @@ def test_skip_rename_leaves_the_placed_names(tmp_path: Path) -> None:
     assert payload["rename_skipped"] == "skipped by --skip-rename"
     assert (
         library
-        / "Movies"
+        / "movies"
         / "Movie Production (2024)"
         / "Movie.Production.2024.1080p.mkv"
     ).exists()

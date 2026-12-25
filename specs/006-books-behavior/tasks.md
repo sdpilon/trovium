@@ -121,11 +121,11 @@ uv run --quiet trovium-ingest --profile books --source "$tmp/source" \
   --library-root "$tmp/library" --mode move --json compact > "$tmp/ingest.json"
 jq -e '.items[0].title == "Sample Title" and .items[0].details.series_index == 1' "$tmp/ingest.json" >/dev/null
 jq -e '.items[0].details.author == null' "$tmp/ingest.json" >/dev/null
-jq -e --arg dest "$tmp/library/Books/Unknown/Sample Title" \
+jq -e --arg dest "$tmp/library/books/Unknown/Sample Title" \
   '.items[0].destination == $dest' "$tmp/ingest.json" >/dev/null
 uv run --quiet trovium-rename --record "$tmp/ingest.json" --json compact > "$tmp/rename.json"
 jq -e '.counts.error == 0' "$tmp/rename.json" >/dev/null
-test -f "$tmp/library/Books/Unknown/Sample Title/1 - Sample Title.azw3"
+test -f "$tmp/library/books/Unknown/Sample Title/1 - Sample Title.azw3"
 ```
 
 ```accept
@@ -152,8 +152,8 @@ make_epub(
 PY
 uv run --quiet trovium-ingest --profile books --source "$tmp/source" \
   --library-root "$tmp/library" --mode move --json compact > "$tmp/ingest.json"
-test -f "$tmp/library/Books/Sample Author/Sample Title (2020)/Sample Title - Sample Author.epub"
-test -f "$tmp/library/Books/Sample Author/Sample Title (2020)/Sample Title - Sample Author.azw3"
+test -f "$tmp/library/books/Sample Author/Sample Title (2020)/Sample Title - Sample Author.epub"
+test -f "$tmp/library/books/Sample Author/Sample Title (2020)/Sample Title - Sample Author.azw3"
 ```
 
 ```accept
@@ -182,7 +182,7 @@ fi
 uv run --quiet trovium-ingest --profile books --source "$tmp/source" \
   --library-root "$tmp/library" --mode move --json compact > "$tmp/ingest.json"
 jq -e '.items[] | select(.name == "Book" and .details.format == "epub" and .details.metadata_source == "epub") | .disposition == "ingested"' "$tmp/ingest.json" >/dev/null
-test -f "$tmp/library/Books/Author/Book (2020)/Book.epub"
+test -f "$tmp/library/books/Author/Book (2020)/Book.epub"
 jq -e '.items[] | select(.name == "Book" and .disposition == "unresolvable" and (.reason | test("ambiguous")))' "$tmp/ingest.json" >/dev/null
 test -z "$(find "$tmp/library" -name 'Book.azw3' -print -quit)"
 ```
