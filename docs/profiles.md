@@ -117,7 +117,9 @@ naming tests next to its classification tests.
   never write, move, or delete during classification.
 - Return `None` or `Unresolved(reason)` for ambiguity. The engine records
   `unresolvable` and leaves the source untouched.
-- Use `safe_component` for every user-derived path segment.
+- Use `safe_component` for every user-derived path segment (it caps components
+  at 255 UTF-8 bytes); use `clean_component` when truncation must preserve a
+  suffix such as the books profile's `et al.`.
 - Keep destinations stable; idempotency compares the destination's files by
   content (size and hash), even when a previous rename changed the name. An
   unstable layout breaks the no-op rerun.

@@ -45,8 +45,11 @@ def _filesystem_anchor(path: Path) -> Path | None:
     Plan-time probes may run before the destination directory is created.
     """
     for candidate in (path, *path.parents):
-        if candidate.exists():
-            return candidate
+        try:
+            if candidate.exists():
+                return candidate
+        except OSError:
+            continue
     return None
 
 

@@ -122,3 +122,15 @@ def test_renamed_library_file_with_different_content_is_new(tmp_path: Path) -> N
     result = compare_existing(destination, (source,))
 
     assert result.sameness is Sameness.NONE
+
+
+def test_compare_existing_reports_unstatable_destination(tmp_path: Path) -> None:
+    source = tmp_path / "src.epub"
+    source.write_bytes(b"abc")
+    destination = tmp_path / ("x" * 300)
+
+    result = compare_existing(destination, (source,))
+
+    assert result.sameness is Sameness.COLLISION
+    assert result.detail is not None
+    assert "cannot compare with" in result.detail

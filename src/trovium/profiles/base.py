@@ -19,12 +19,43 @@ from pathlib import Path
 from typing import ClassVar
 
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+MAX_COMPONENT_BYTES = 255
 
 
-def safe_component(value: str) -> str:
+def truncate_utf8(value: str, max_bytes: int) -> str:
+    """Truncate ``value`` to at most ``max_bytes`` UTF-8 bytes, on a boundary."""
+    if max_bytes <= 0:
+        return ""
+    encoded = value.encode("utf-8")
+    if len(encoded) <= max_bytes:
+        return value
+    return encoded[:max_bytes].decode("utf-8", errors="ignore")
+
+
+def clean_component(
+    value: str,
+    *,
+    max_bytes: int | None = MAX_COMPONENT_BYTES,
+    strip_trailing_dot: bool = True,
+) -> str:
+    """Sanitize a path component, optionally truncating to ``max_bytes``.
+
+    Unlike :func:`safe_component`, an empty result stays empty so callers that
+    need a specific fallback (or a suffix-preserving truncation) can handle it.
+    """
+    cleaned = _ILLEGAL.sub("", value).strip()
+    if strip_trailing_dot:
+        cleaned = cleaned.rstrip(".")
+    if max_bytes is not None:
+        cleaned = truncate_utf8(cleaned, max_bytes).strip()
+        if strip_trailing_dot:
+            cleaned = cleaned.rstrip(".")
+    return cleaned
+
+
+def safe_component(value: str, *, max_bytes: int = MAX_COMPONENT_BYTES) -> str:
     """A path component with illegal characters removed; never empty."""
-    cleaned = _ILLEGAL.sub("", value).strip().rstrip(".")
-    return cleaned or "Unknown"
+    return clean_component(value, max_bytes=max_bytes) or "Unknown"
 
 
 @dataclass(frozen=True)

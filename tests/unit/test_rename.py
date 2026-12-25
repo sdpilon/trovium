@@ -108,6 +108,56 @@ def test_second_run_is_already_handled(tmp_path: Path) -> None:
     assert second.items[0].actions == []
 
 
+def test_multi_author_book_uses_the_shared_author_label(tmp_path: Path) -> None:
+    destination = tmp_path / "book"
+    _book(destination)
+    details = {
+        "author": "Ray Bradbury & Amelia Reynolds Long & Isaac Asimov",
+        "authors": [
+            "Ray Bradbury",
+            "Amelia Reynolds Long",
+            "Isaac Asimov",
+            "Arthur Train",
+            "Clark Ashton Smith",
+            "David H. Keller",
+        ],
+        "year": 2020,
+    }
+    payload = _record([_item(destination, details=details)])
+
+    summary = rename.rename_items(
+        payload,
+        get_profile("books"),
+        dry_run=False,
+        allow_unsafe=False,
+        on_fail=OnFail.CONTINUE,
+    )
+
+    item = summary.items[0]
+    assert item.disposition is rename.RenameDisposition.RENAMED
+    assert (
+        destination / "Bradbury, Long, Asimov, Train, Smith, et al. - Book (2020).epub"
+    ).exists()
+
+
+def test_unstatable_destination_is_a_named_item_error(tmp_path: Path) -> None:
+    destination = tmp_path / ("x" * 300)
+    payload = _record(
+        [_item(destination, details={"author": "Jane Doe", "year": 2020})]
+    )
+
+    summary = rename.rename_items(
+        payload,
+        get_profile("books"),
+        dry_run=True,
+        allow_unsafe=False,
+        on_fail=OnFail.CONTINUE,
+    )
+
+    assert summary.items[0].disposition is rename.RenameDisposition.ERROR
+    assert "cannot inspect destination" in (summary.items[0].reason or "")
+
+
 def test_dry_run_shared_destination_matches_the_real_run(tmp_path: Path) -> None:
     destination = tmp_path / "book"
     destination.mkdir()

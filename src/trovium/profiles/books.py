@@ -8,16 +8,20 @@ An ambiguous name resolves to ``None``; this profile never guesses.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from trovium.profiles.base import (
+    MAX_COMPONENT_BYTES,
     CandidateGroup,
     Classification,
     NamePlan,
     Profile,
     Unresolved,
+    clean_component,
     safe_component,
+    truncate_utf8,
 )
 from trovium.profiles.epub import EpubMetadata, read_epub_metadata, read_opf_file
 
@@ -50,6 +54,118 @@ _AUTHOR_TITLE = re.compile(
     r"^(?P<author>.+?)\s+-\s+(?P<title>.+?)\s+\((?P<year>(?:19|20)\d{2})\)$"
 )
 _TRAILING_YEAR = re.compile(r"^(?P<base>.+?)\s+\((?P<year>(?:19|20)\d{2})\)$")
+
+AUTHOR_LIST_SEPARATOR = ", "
+MAX_LISTED_AUTHORS = 5
+ET_AL = "et al."
+_ET_AL_SUFFIX = f"{AUTHOR_LIST_SEPARATOR}{ET_AL}"
+_NAME_SUFFIXES = frozenset({"jr", "sr", "ii", "iii", "iv", "v"})
+_SURNAME_PARTICLES = frozenset(
+    {
+        "al",
+        "bin",
+        "da",
+        "das",
+        "de",
+        "del",
+        "della",
+        "den",
+        "der",
+        "di",
+        "dos",
+        "du",
+        "el",
+        "ibn",
+        "la",
+        "le",
+        "lo",
+        "te",
+        "ten",
+        "ter",
+        "van",
+        "von",
+    }
+)
+
+
+def _normalized_names(authors: Sequence[str]) -> tuple[str, ...]:
+    names: list[str] = []
+    seen: set[str] = set()
+    for raw in authors:
+        cleaned = re.sub(r"\s+", " ", str(raw)).strip()
+        if not cleaned:
+            continue
+        key = cleaned.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        names.append(cleaned)
+    return tuple(names)
+
+
+def _surname(name: str) -> str:
+    """Best-effort surname for one creator name."""
+    if "," in name:
+        comma_surname = name.split(",", 1)[0].strip(" ._-")
+        if comma_surname:
+            return comma_surname
+    tokens = name.split()
+    while len(tokens) > 1 and tokens[-1].rstrip(".").casefold() in _NAME_SUFFIXES:
+        tokens.pop()
+    if not tokens:
+        return name
+    start = len(tokens) - 1
+    while start > 0 and tokens[start - 1].strip(".").casefold() in _SURNAME_PARTICLES:
+        start -= 1
+    return " ".join(tokens[start:])
+
+
+def format_author_label(authors: Sequence[str]) -> str | None:
+    """Books house style for destination folders and canonical filenames.
+
+    One creator keeps the full name; multiple creators use surnames only in
+    metadata order, comma-separated, and more than five add ``et al.``.
+    """
+    names = _normalized_names(authors)
+    if not names:
+        return None
+    if len(names) == 1:
+        return names[0]
+    surnames = [_surname(name) for name in names]
+    label = AUTHOR_LIST_SEPARATOR.join(surnames[:MAX_LISTED_AUTHORS])
+    if len(surnames) > MAX_LISTED_AUTHORS:
+        return f"{label}{_ET_AL_SUFFIX}"
+    return label
+
+
+def _fit_author(label: str, max_bytes: int) -> str:
+    """Truncate an author label to a UTF-8 byte budget, preserving ``et al.``."""
+    if max_bytes <= 0 or not label:
+        return ""
+    if len(label.encode("utf-8")) <= max_bytes:
+        return label
+    if label.endswith(_ET_AL_SUFFIX):
+        suffix_bytes = len(_ET_AL_SUFFIX.encode("utf-8"))
+        if max_bytes > suffix_bytes:
+            prefix = label[: -len(_ET_AL_SUFFIX)]
+            fitted = truncate_utf8(prefix, max_bytes - suffix_bytes).rstrip(" ,.")
+            if fitted:
+                return f"{fitted}{_ET_AL_SUFFIX}"
+    return truncate_utf8(label, max_bytes).rstrip(" ,.")
+
+
+def _fit_filename(name: str, suffix: str) -> str:
+    """Final 255-byte safety cap for a canonical filename."""
+    if len(name.encode("utf-8")) <= MAX_COMPONENT_BYTES:
+        return name
+    if suffix and name.endswith(suffix):
+        stem = name[: -len(suffix)]
+        available = MAX_COMPONENT_BYTES - len(suffix.encode("utf-8"))
+        fitted = truncate_utf8(stem, max(available, 0)).rstrip(" .")
+        if fitted:
+            return f"{fitted}{suffix}"
+        return truncate_utf8(suffix, MAX_COMPONENT_BYTES) or suffix
+    return truncate_utf8(name, MAX_COMPONENT_BYTES).rstrip(" .")
 
 
 @dataclass(frozen=True)
@@ -287,6 +403,19 @@ class BooksProfile(Profile):
             metadata.author if metadata is not None else None,
             filename.author if filename is not None else None,
         )
+        raw_authors: tuple[str, ...] = ()
+        if author is not None:
+            if (
+                metadata is not None
+                and metadata.author is not None
+                and str(author) == metadata.author
+                and metadata.authors
+            ):
+                raw_authors = metadata.authors
+            else:
+                raw_authors = tuple(
+                    part.strip() for part in str(author).split(" & ") if part.strip()
+                )
         year = pick(
             metadata.year if metadata is not None else None,
             filename.year if filename is not None else None,
@@ -313,6 +442,7 @@ class BooksProfile(Profile):
             title=str(title),
             details={
                 "author": None if author is None else str(author),
+                "authors": [str(name) for name in raw_authors] if raw_authors else None,
                 "year": year,
                 "series": None if series is None else str(series),
                 "series_index": series_index,
@@ -322,11 +452,12 @@ class BooksProfile(Profile):
         )
 
     def destination(self, classification: Classification, library_root: Path) -> Path:
-        author = safe_component(str(classification.details.get("author") or "Unknown"))
-        title = safe_component(classification.title or "Unknown")
+        author_label = _author_label(classification)
+        author = _fit_author(author_label, MAX_COMPONENT_BYTES) if author_label else ""
+        title = classification.title or "Unknown"
         year = classification.details.get("year")
         leaf = f"{title} ({year})" if isinstance(year, int) else title
-        return library_root / "Books" / author / leaf
+        return library_root / "Books" / (author or "Unknown") / safe_component(leaf)
 
     def plan_names(
         self, classification: Classification, files: tuple[Path, ...]
@@ -335,29 +466,68 @@ class BooksProfile(Profile):
             return tuple(
                 NamePlan(path, None, "no title in the classification") for path in files
             )
-        base = self._base_name(classification)
         plans: list[NamePlan] = []
         for path in files:
             if self.is_member(path):
-                plans.append(NamePlan(path, f"{base}{path.suffix}"))
+                plans.append(
+                    NamePlan(path, self._target_name(classification, path.suffix))
+                )
             else:
                 plans.append(NamePlan(path, path.name))
         return tuple(plans)
 
     @staticmethod
-    def _base_name(classification: Classification) -> str:
+    def _target_name(classification: Classification, suffix: str) -> str:
         details = classification.details
         title = safe_component(classification.title or "Unknown")
         year = details.get("year")
         year_part = f" ({year})" if isinstance(year, int) else ""
-        author = details.get("author")
+        author = _author_label(classification)
         series = details.get("series")
         index = details.get("series_index")
 
-        prefix = safe_component(str(author)) if author else ""
         if series is not None and index is not None:
             series_part = f"{safe_component(str(series))} #{_format_index(index)}"
-            prefix = f"{prefix} - {series_part}" if prefix else series_part
-        elif index is not None:
-            prefix = _format_index(index)
-        return f"{prefix} - {title}{year_part}" if prefix else f"{title}{year_part}"
+            return _author_with_tail(
+                author, f"{series_part} - {title}{year_part}{suffix}", suffix
+            )
+        if index is not None:
+            return _fit_filename(
+                f"{_format_index(index)} - {title}{year_part}{suffix}", suffix
+            )
+        return _author_with_tail(author, f"{title}{year_part}{suffix}", suffix)
+
+
+def _author_names(classification: Classification) -> tuple[str, ...]:
+    details = classification.details
+    raw = details.get("authors")
+    if isinstance(raw, (list, tuple)) and raw:
+        names = tuple(
+            str(item) for item in raw if item is not None and str(item).strip()
+        )
+        if names:
+            return names
+    author = details.get("author")
+    if author is None or not str(author).strip():
+        return ()
+    return tuple(part for part in str(author).split(" & ") if part.strip())
+
+
+def _author_label(classification: Classification) -> str:
+    label = format_author_label(_author_names(classification))
+    if label is None:
+        return ""
+    if label.endswith(_ET_AL_SUFFIX):
+        return clean_component(label, max_bytes=None, strip_trailing_dot=False)
+    return clean_component(label, max_bytes=None, strip_trailing_dot=True)
+
+
+def _author_with_tail(author: str, body_tail: str, suffix: str) -> str:
+    if not author:
+        return _fit_filename(body_tail, suffix)
+    tail = f" - {body_tail}"
+    budget = MAX_COMPONENT_BYTES - len(tail.encode("utf-8"))
+    fitted = _fit_author(author, budget)
+    if not fitted:
+        return _fit_filename(body_tail, suffix)
+    return _fit_filename(f"{fitted}{tail}", suffix)
