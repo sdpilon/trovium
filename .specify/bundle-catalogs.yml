@@ -1,0 +1,6 @@
+schema_version: '1.0'
+catalogs:
+- id: sdpilon-toolbox
+  url: https://raw.githubusercontent.com/sdpilon/speckit-toolbox/main/catalogs/bundles.json
+  priority: 10
+  install_policy: install-allowed

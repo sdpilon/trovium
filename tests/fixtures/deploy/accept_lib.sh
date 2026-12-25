@@ -94,7 +94,7 @@ accept_bundle() {
     mkdir -p "$build"
     (
         cd "$(accept_repo_root)" || exit 1
-        uv run python tools/release/build_bundle.py \
+        uv run --no-sync python tools/release/build_bundle.py \
             --fast --version "$version" --out "$build" >&2
     )
     cp "$build/trovium-$version-$platform.tar.gz" "$bundle"
@@ -119,7 +119,7 @@ accept_broken_bundle() {
     mkdir -p "$cache"
     (
         cd "$(accept_repo_root)" || exit 1
-        uv run python tests/fixtures/deploy/make_broken_bundle.py \
+        uv run --no-sync python tests/fixtures/deploy/make_broken_bundle.py \
             "$good" "$broken" >&2
     )
     printf '%s\n' "$broken"

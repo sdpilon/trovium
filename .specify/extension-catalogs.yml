@@ -1,0 +1,11 @@
+catalogs:
+- name: default
+  url: https://raw.githubusercontent.com/github/spec-kit/main/extensions/catalog.json
+  priority: 10
+  install_allowed: true
+  description: ''
+- name: sdpilon-toolbox
+  url: https://raw.githubusercontent.com/sdpilon/speckit-toolbox/main/catalogs/extensions.json
+  priority: 10
+  install_allowed: true
+  description: ''
