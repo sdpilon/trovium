@@ -823,7 +823,7 @@ def test_second_client_run_after_setlocation_keeps_the_library_file(
     library.mkdir()
     placed = (
         library
-        / "Movies"
+        / "movies"
         / "Movie Production (2024)"
         / "Movie.Production.2024.1080p-iGor.mkv"
     )
@@ -899,7 +899,7 @@ def test_ebook_folder_torrent_hardlinks_sidecars_and_renames(
     assert {action["op"] for action in item["actions"]} == {"hardlink"}
     assert item.get("client_actions") in (None, [])
     destination = Path(item["destination"])
-    assert destination == library / "Books" / "Jane Doe" / "Some Book (2020)"
+    assert destination == library / "books" / "Jane Doe" / "Some Book (2020)"
     renamed = destination / "Jane Doe - Some Book (2020).epub"
     assert renamed.read_bytes() == b"epub-bytes"
     assert renamed.stat().st_ino == epub.stat().st_ino

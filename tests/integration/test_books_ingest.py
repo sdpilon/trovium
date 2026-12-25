@@ -86,7 +86,7 @@ def test_books_ingest_places_ebooks_and_preserves_names(tmp_path: Path) -> None:
     assert embedded["kind"] == "book"
     assert embedded["details"]["metadata_source"] == "epub"
     assert embedded["destination"] == str(
-        library / "Books" / "Jane Doe" / "Embedded Title (2020)"
+        library / "books" / "Jane Doe" / "Embedded Title (2020)"
     )
     assert (
         Path(embedded["destination"]) / "Jane Doe - The Great Book (2020).epub"
@@ -96,7 +96,7 @@ def test_books_ingest_places_ebooks_and_preserves_names(tmp_path: Path) -> None:
     assert pdf["disposition"] == "ingested"
     assert pdf["details"]["metadata_source"] == "filename"
     assert pdf["destination"] == str(
-        library / "Books" / "Alice Author" / "The PDF Book (2021)"
+        library / "books" / "Alice Author" / "The PDF Book (2021)"
     )
 
     solo = by_name["Solo Book (2018)"]
@@ -110,10 +110,10 @@ def test_books_ingest_places_ebooks_and_preserves_names(tmp_path: Path) -> None:
     first = by_name["First Author - First Book (2017)"]
     second = by_name["Second Author - Second Book (2016)"]
     assert first["destination"] == str(
-        library / "Books" / "First Author" / "First Book (2017)"
+        library / "books" / "First Author" / "First Book (2017)"
     )
     assert second["destination"] == str(
-        library / "Books" / "Second Author" / "Second Book (2016)"
+        library / "books" / "Second Author" / "Second Book (2016)"
     )
     assert not (Path(first["destination"]) / "cover.jpg").exists()
 
@@ -177,10 +177,10 @@ def test_sibling_epub_shares_metadata_across_formats(tmp_path: Path) -> None:
     }
     assert by_format["epub"]["details"]["metadata_source"] == "epub"
     assert by_format["azw3"]["details"]["metadata_source"] == "epub+sibling"
-    expected = str(library / "Books" / "Sample Author" / "Sample Title (2020)")
+    expected = str(library / "books" / "Sample Author" / "Sample Title (2020)")
     assert by_format["epub"]["destination"] == expected
     assert by_format["azw3"]["destination"] == expected
-    placed = library / "Books" / "Sample Author" / "Sample Title (2020)"
+    placed = library / "books" / "Sample Author" / "Sample Title (2020)"
     assert (placed / "Sample Title - Sample Author.epub").exists()
     assert (placed / "Sample Title - Sample Author.azw3").exists()
 
@@ -210,7 +210,7 @@ def test_ambiguous_sibling_pairing_is_unresolvable(tmp_path: Path) -> None:
         and item["details"]["metadata_source"] == "epub"
         for item in record["items"]
     )
-    assert not (library / "Books" / "Author" / "Book (2020)" / "Book.azw3").exists()
+    assert not (library / "books" / "Author" / "Book (2020)" / "Book.azw3").exists()
 
 
 def test_multi_author_anthology_dry_run_and_ingest_stay_bounded(
@@ -234,7 +234,7 @@ def test_multi_author_anthology_dry_run_and_ingest_stay_bounded(
     )
     expected = (
         library
-        / "Books"
+        / "books"
         / "Bradbury, Long, Rud, Train, Smith, et al."
         / "99 Classic Science-Fiction Short Stories"
     )
@@ -262,7 +262,7 @@ def test_unstatable_destination_is_a_per_item_error(
     source, library = tmp_path / "source", tmp_path / "library"
     source.mkdir()
     library.mkdir()
-    (library / "Books").mkdir()
+    (library / "books").mkdir()
     make_epub(source / "Book.epub", title="Book", author="Author", year=2020)
 
     def long_destination(
@@ -270,7 +270,7 @@ def test_unstatable_destination_is_a_per_item_error(
         _classification: Classification,
         library_root: Path,
     ) -> Path:
-        return library_root / "Books" / ("x" * 300)
+        return library_root / "books" / ("x" * 300)
 
     monkeypatch.setattr(BooksProfile, "destination", long_destination)
 

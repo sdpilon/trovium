@@ -18,7 +18,7 @@ added.
       {
         "name": "Some.Book.Release",
         "disposition": "ingested",
-        "destination": "/library/Books/Jane Doe/Some Book (2020)",
+        "destination": "/library/books/Jane Doe/Some Book (2020)",
         "actions": [
           {
             "op": "hardlink",

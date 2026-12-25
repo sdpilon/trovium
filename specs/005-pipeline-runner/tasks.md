@@ -39,8 +39,8 @@ mkdir -p "$tmp/library"
 uv run --quiet trovium-run --profile books --source "$tmp/source" \
   --library-root "$tmp/library" --json compact > "$tmp/run.json"
 jq -e '.source == "run" and .ingest.counts.ingested == 4 and .rename.counts.error == 0' "$tmp/run.json" >/dev/null
-test -f "$tmp/library/Books/Jane Doe/Embedded Title (2020)/Jane Doe - Embedded Title (2020).epub"
-test -f "$tmp/library/Books/Folder Author/Solo Book (2018)/Folder Author - Solo Book (2018).epub"
+test -f "$tmp/library/books/Jane Doe/Embedded Title (2020)/Jane Doe - Embedded Title (2020).epub"
+test -f "$tmp/library/books/Folder Author/Solo Book (2018)/Folder Author - Solo Book (2018).epub"
 ```
 
 ```accept
@@ -55,8 +55,8 @@ printf b > "$tmp/source/Show.Name.S01/Show.Name.S01E02.mkv"
 uv run --quiet trovium-run --source "$tmp/source" --library-root "$tmp/library" \
   --json compact > "$tmp/run.json"
 jq -e '.ingest.counts.ingested == 2 and .rename.counts.error == 0' "$tmp/run.json" >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie Production (2024).mkv"
-test -f "$tmp/library/TV/Show Name/Season 01/Show Name - S01E01.mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie Production (2024).mkv"
+test -f "$tmp/library/tv/Show Name/Season 01/Show Name - S01E01.mkv"
 ```
 
 ```accept
@@ -83,7 +83,7 @@ printf x > "$tmp/source/Movie.Production.2024.1080p/Movie.Production.2024.1080p.
 uv run --quiet trovium-run --source "$tmp/source" --library-root "$tmp/library" \
   --mode copy --json compact > "$tmp/run.json"
 jq -e '.ingest.counts.ingested == 1 and .rename != null and .rename.counts.renamed == 1' "$tmp/run.json" >/dev/null
-test -f "$tmp/library/Movies/Movie Production (2024)/Movie Production (2024).mkv"
+test -f "$tmp/library/movies/Movie Production (2024)/Movie Production (2024).mkv"
 ```
 
 ```accept

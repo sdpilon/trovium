@@ -207,7 +207,7 @@ def test_epub_multi_author_details_and_destination(tmp_path: Path) -> None:
     assert classification.details["author"] == "Ray Bradbury & Amelia Reynolds Long"
     assert classification.details["authors"] == ["Ray Bradbury", "Amelia Reynolds Long"]
     assert profile.destination(classification, tmp_path) == (
-        tmp_path / "Books" / "Bradbury, Long" / "The Book (2020)"
+        tmp_path / "books" / "Bradbury, Long" / "The Book (2020)"
     )
     plans = profile.plan_names(classification, (book,))
     assert plans[0].name == "Bradbury, Long - The Book (2020).epub"
@@ -340,7 +340,7 @@ def test_sibling_epub_supplies_metadata(tmp_path: Path) -> None:
     assert classification.details["year"] == 2020
     assert classification.details["metadata_source"] == "epub+sibling"
     assert BooksProfile().destination(classification, tmp_path) == (
-        tmp_path / "Books" / "Sample Author" / "Sample Title (2020)"
+        tmp_path / "books" / "Sample Author" / "Sample Title (2020)"
     )
 
 
@@ -489,7 +489,7 @@ def test_destination_uses_author_title_and_year(tmp_path: Path) -> None:
     )
     assert isinstance(classification, Classification)
     assert profile.destination(classification, tmp_path) == (
-        tmp_path / "Books" / "Jane Doe" / "The Book (2020)"
+        tmp_path / "books" / "Jane Doe" / "The Book (2020)"
     )
 
 
@@ -504,7 +504,7 @@ def test_destination_uses_unknown_author_and_omits_missing_year(
         details={"author": None, "year": None},
     )
     assert profile.destination(classification, tmp_path) == (
-        tmp_path / "Books" / "Unknown" / "The Book"
+        tmp_path / "books" / "Unknown" / "The Book"
     )
 
 

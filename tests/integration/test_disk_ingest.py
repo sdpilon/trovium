@@ -86,7 +86,7 @@ def test_original_file_names_are_preserved(tmp_path: Path) -> None:
     _run(source, library)
     assert (
         library
-        / "Movies"
+        / "movies"
         / "Movie Production (2024)"
         / "Movie.Production.2024.1080p-iGor.mkv"
     ).exists()
@@ -144,7 +144,7 @@ def test_run_continues_past_item_errors_by_default(tmp_path: Path) -> None:
     library = tmp_path / "library"
     library.mkdir()
     # pre-place conflicting content so the first item errors
-    destination = library / "Movies" / "Broken Movie (2024)"
+    destination = library / "movies" / "Broken Movie (2024)"
     destination.mkdir(parents=True)
     (destination / "Broken.Movie.2024.1080p.mkv").write_bytes(b"different")
 
@@ -168,7 +168,7 @@ def test_on_fail_stop_halts_after_first_error(tmp_path: Path) -> None:
 
     library = tmp_path / "library"
     library.mkdir()
-    destination = library / "Movies" / "A Broken (2024)"
+    destination = library / "movies" / "A Broken (2024)"
     destination.mkdir(parents=True)
     (destination / "A.Broken.2024.1080p.mkv").write_bytes(b"different")
 

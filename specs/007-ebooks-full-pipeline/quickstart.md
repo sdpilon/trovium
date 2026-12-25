@@ -75,7 +75,7 @@ printf 'epub' > "$tmp/source/Jane Doe - Some Book (2020)/Some.Book.epub"
 uv run trovium-run --config "$TROVIUM_CONFIG_FILE" --json compact > "$tmp/run1.json"
 jq -r '.ingest.items[0].actions[0].op' "$tmp/run1.json"      # move
 jq -r '.rename.items[0].disposition' "$tmp/run1.json"       # renamed
-ls "$tmp/library/Books/Jane Doe/Some Book (2020)/"          # canonical name
+ls "$tmp/library/books/Jane Doe/Some Book (2020)/"          # canonical name
 ```
 
 **Expected**: the file lands under `Books/Jane Doe/Some Book (2020)/` with the
@@ -101,7 +101,7 @@ with `profile = books` and `mode = auto`.
 jq -r '.ingest.items[0].actions[].op' "$tmp/client-run.json"   # hardlink, hardlink, hardlink
 stat -c '%i' "$torrent_file" "$library_file"                   # same inode
 jq -r '.rename.items[0].disposition' "$tmp/client-run.json"    # renamed
-ls "$tmp/library/Books/<Author>/<Title> (Year)/"               # epub + sidecars
+ls "$tmp/library/books/<Author>/<Title> (Year)/"               # epub + sidecars
 ```
 
 **Expected**:

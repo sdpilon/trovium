@@ -303,7 +303,7 @@ def _format_index(value: object) -> str:
 
 
 class BooksProfile(Profile):
-    """Ebooks under ``Books/<Author>/<Title> (Year)/``."""
+    """Ebooks under ``books/<Author>/<Title> (Year)/``."""
 
     name = "books"
     categories = ("book", "all")
@@ -457,7 +457,7 @@ class BooksProfile(Profile):
         title = classification.title or "Unknown"
         year = classification.details.get("year")
         leaf = f"{title} ({year})" if isinstance(year, int) else title
-        return library_root / "Books" / (author or "Unknown") / safe_component(leaf)
+        return library_root / "books" / (author or "Unknown") / safe_component(leaf)
 
     def plan_names(
         self, classification: Classification, files: tuple[Path, ...]

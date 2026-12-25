@@ -216,7 +216,7 @@ def _episode_tag(season: int, episodes: tuple[int, ...]) -> str:
 
 
 class VideoProfile(Profile):
-    """Movies and TV, with the existing `Movies/` and `TV/` layout."""
+    """Movies and TV, with the `movies/` and `tv/` layout."""
 
     name = "video"
     categories = ("movie", "tv", "all")
@@ -240,13 +240,13 @@ class VideoProfile(Profile):
         season = classification.details.get("season")
         if classification.kind == Kind.MOVIE.value:
             leaf = f"{title} ({year})" if isinstance(year, int) else title
-            return library_root / "Movies" / leaf
+            return library_root / "movies" / leaf
         if classification.kind == Kind.TV.value:
-            series = library_root / "TV" / title
+            series = library_root / "tv" / title
             if isinstance(season, int):
                 return series / f"Season {season:02d}"
             return series
-        return library_root / "Unresolved" / title
+        return library_root / "unresolved" / title
 
     def plan_names(
         self, classification: Classification, files: tuple[Path, ...]
