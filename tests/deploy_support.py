@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -124,9 +125,7 @@ def build_bundle(version: str) -> Path:
         build.mkdir(parents=True)
         subprocess.run(
             [
-                "uv",
-                "run",
-                "python",
+                sys.executable,
                 "tools/release/build_bundle.py",
                 "--fast",
                 "--version",
@@ -156,9 +155,7 @@ def build_broken_bundle(version: str = "0.2.1") -> Path:
             return broken
         subprocess.run(
             [
-                "uv",
-                "run",
-                "python",
+                sys.executable,
                 "tests/fixtures/deploy/make_broken_bundle.py",
                 str(good),
                 str(broken),
