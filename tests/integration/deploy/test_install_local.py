@@ -41,6 +41,8 @@ def test_install_creates_a_private_working_installation(
     assert payload["commands"] == [
         "trovium-deploy",
         "trovium-ingest",
+        "trovium-link",
+        "trovium-place",
         "trovium-rename",
         "trovium-run",
     ]
@@ -54,10 +56,12 @@ def test_install_creates_a_private_working_installation(
     assert "mode = disk" in text
 
     for command in (
+        "trovium-deploy",
         "trovium-ingest",
+        "trovium-link",
+        "trovium-place",
         "trovium-rename",
         "trovium-run",
-        "trovium-deploy",
     ):
         executable = layout.bin / command
         assert executable.is_file()
@@ -78,6 +82,8 @@ def test_install_creates_a_private_working_installation(
     assert record["commands"] == [
         "trovium-deploy",
         "trovium-ingest",
+        "trovium-link",
+        "trovium-place",
         "trovium-rename",
         "trovium-run",
     ]

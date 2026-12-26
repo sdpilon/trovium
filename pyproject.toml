@@ -26,6 +26,8 @@ dependencies = ["httpx>=0.27"]
 trovium-ingest = "trovium.cli:main"
 trovium-rename = "trovium.rename:main"
 trovium-run = "trovium.run:main"
+trovium-place = "trovium.place:main"
+trovium-link = "trovium.link:main"
 trovium-deploy = "trovium.deploy.cli:main"
 
 [project.urls]

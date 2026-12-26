@@ -20,4 +20,6 @@ def test_console_script_is_registered() -> None:
     assert project["scripts"]["trovium-ingest"] == "trovium.cli:main"
     assert project["scripts"]["trovium-rename"] == "trovium.rename:main"
     assert project["scripts"]["trovium-run"] == "trovium.run:main"
+    assert project["scripts"]["trovium-place"] == "trovium.place:main"
+    assert project["scripts"]["trovium-link"] == "trovium.link:main"
     assert project["scripts"]["trovium-deploy"] == "trovium.deploy.cli:main"

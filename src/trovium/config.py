@@ -11,7 +11,8 @@ import configparser
 import contextlib
 import os
 import shutil
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -56,6 +57,14 @@ class IngestSettings:
 
 
 @dataclass(frozen=True)
+class PlaceSettings:
+    """Defaults and explicit category routes for ``trovium-link``."""
+
+    mode: Mode = Mode.HARDLINK
+    routes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
 class TroviumConfig:
     """A validated configuration file."""
 
@@ -64,6 +73,7 @@ class TroviumConfig:
     library_root: Path | None
     source: SourceSettings
     ingest: IngestSettings
+    place: PlaceSettings = field(default_factory=PlaceSettings)
 
 
 @dataclass(frozen=True)
@@ -133,6 +143,60 @@ def _parse_enum[EnumT: StrEnum](
     except ValueError as error:
         allowed = ", ".join(item.value for item in enum)
         raise ConfigError(f"{name} must be one of: {allowed}") from error
+
+
+def _parse_place_mode(value: str | None) -> Mode:
+    if value is None:
+        return Mode.HARDLINK
+    allowed = (Mode.HARDLINK, Mode.COPY, Mode.MOVE)
+    if value not in {mode.value for mode in allowed}:
+        names = ", ".join(mode.value for mode in allowed)
+        raise ConfigError(f"place mode must be one of: {names}")
+    return Mode(value)
+
+
+def _validate_route_path(value: str, *, name: str) -> str:
+    if not value or value != value.strip():
+        raise ConfigError(f"{name} must be a non-empty relative path")
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or not path.parts:
+        raise ConfigError(f"{name} must be a relative path without '..'")
+    return path.as_posix()
+
+
+def _parse_route_token(token: str) -> tuple[str, str]:
+    source, separator, destination = token.partition("=")
+    if not separator:
+        raise ConfigError("place route must have the form source=destination")
+    return (
+        _validate_route_path(source.strip(), name="route source"),
+        _validate_route_path(destination.strip(), name="route destination"),
+    )
+
+
+def _unique_route_sources(routes: list[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    seen: set[str] = set()
+    for source, _destination in routes:
+        if source in seen:
+            raise ConfigError(f"duplicate place route source: {source}")
+        seen.add(source)
+    return tuple(routes)
+
+
+def parse_routes(raw: str) -> tuple[tuple[str, str], ...]:
+    """Parse the config ``[place] routes`` comma-separated mapping."""
+    routes: list[tuple[str, str]] = []
+    for chunk in raw.split(","):
+        token = chunk.strip()
+        if not token:
+            raise ConfigError("place routes must not contain empty entries")
+        routes.append(_parse_route_token(token))
+    return _unique_route_sources(routes)
+
+
+def parse_route_arguments(values: Sequence[str]) -> tuple[tuple[str, str], ...]:
+    """Parse repeated CLI ``--route source=destination`` values."""
+    return _unique_route_sources([_parse_route_token(value) for value in values])
 
 
 def _validate_client_url(value: str | None) -> None:
@@ -240,6 +304,11 @@ def parse_config(path: Path) -> tuple[TroviumConfig, tuple[str, ...]]:
             default=JsonStyle.PRETTY,
         ),
     )
+    routes_raw = _optional(parser, "place", "routes")
+    place = PlaceSettings(
+        mode=_parse_place_mode(_optional(parser, "place", "mode")),
+        routes=parse_routes(routes_raw) if routes_raw is not None else (),
+    )
     config = TroviumConfig(
         path=path,
         schema_version=max(schema_version, 0),
@@ -252,6 +321,7 @@ def parse_config(path: Path) -> tuple[TroviumConfig, tuple[str, ...]]:
             client_password_env=password_env,
         ),
         ingest=ingest,
+        place=place,
     )
     return config, tuple(warnings)
 
@@ -316,6 +386,7 @@ def write_default_config(
     source_path: Path | None = None,
     client_url: str | None = None,
     ingest: IngestSettings | None = None,
+    place: PlaceSettings | None = None,
 ) -> None:
     """Create a new config when none exists.  Never overwrites."""
 
@@ -352,6 +423,13 @@ def write_default_config(
         "on_fail": settings.on_fail.value,
         "json": settings.json.value,
     }
+    place_settings = place or PlaceSettings()
+    place_section = {"mode": place_settings.mode.value}
+    if place_settings.routes:
+        place_section["routes"] = ",".join(
+            f"{source}={destination}" for source, destination in place_settings.routes
+        )
+    parser["place"] = place_section
     _write_parser(path, parser)
 
 
@@ -393,6 +471,7 @@ __all__ = [
     "ConfigError",
     "IngestSettings",
     "LoadedConfig",
+    "PlaceSettings",
     "SourceSettings",
     "TroviumConfig",
     "config_path",
@@ -400,6 +479,8 @@ __all__ = [
     "load_config",
     "migrate_config",
     "parse_config",
+    "parse_route_arguments",
+    "parse_routes",
     "tighten_permissions",
     "write_default_config",
 ]

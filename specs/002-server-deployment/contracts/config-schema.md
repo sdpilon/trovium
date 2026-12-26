@@ -10,6 +10,10 @@ category` profile-dependent. Existing schema-1 files remain valid.
 > adds `mode = auto`, the default for new configs. It resolves per candidate:
 > a seeding torrent hardlinks on one filesystem and copies across filesystems;
 > disk and non-seeding sources move. Existing schema-1 files remain valid.
+>
+> **File-placement addendum**: `specs/010-file-placement/spec.md` adds the
+> optional `[place]` section for `trovium-link`. Missing sections default to
+> `mode = hardlink` and no routes; existing schema-1 files remain valid.
 
 The configuration file is a single INI document read by `trovium-deploy` and
 `trovium-ingest`. It stores settings, never credential values.
@@ -93,6 +97,17 @@ is a validation error.
 | `post_ingest` | enum | no       | `keep`     | `keep`, `pause`, `delete`; ignored in disk mode |
 | `on_fail`     | enum | no       | `continue` | `stop`, `continue`                              |
 | `json`        | enum | no       | `pretty`   | `compact`, `pretty`                             |
+
+### `[place]`
+
+| Key      | Type       | Required | Default    | Rules                                               |
+| -------- | ---------- | -------- | ---------- | --------------------------------------------------- |
+| `mode`   | enum       | no       | `hardlink` | `hardlink`, `copy`, `move`; `auto` is refused       |
+| `routes` | route list | no       | empty      | Comma-separated `source=destination` relative paths |
+
+Each route maps a directory under the configured disk source root to a
+directory under the library root. Both sides must be relative paths without
+`..`; source entries must be unique. A missing `[place]` section is valid.
 
 ## Precedence
 

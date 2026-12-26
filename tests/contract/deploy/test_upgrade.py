@@ -29,6 +29,8 @@ def test_upgrade_report_fields_and_config_preservation(
     assert payload["commands"] == [
         "trovium-deploy",
         "trovium-ingest",
+        "trovium-link",
+        "trovium-place",
         "trovium-rename",
         "trovium-run",
     ]
